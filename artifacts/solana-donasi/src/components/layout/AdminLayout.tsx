@@ -45,7 +45,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin" className="flex items-center gap-2 font-bold text-xl">
             <span className="text-primary">Admin</span> Panel
           </Link>
-          <p className="text-xs text-muted-foreground mt-1">Hello, {authResult.admin.username}</p>
+          <p className="text-xs text-muted-foreground mt-1">Hello, {authResult.username}</p>
         </div>
         
         <nav className="flex-1 space-y-2">

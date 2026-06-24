@@ -85,7 +85,7 @@ export default function Transparansi() {
                   <XAxis dataKey="month" stroke="rgba(255,255,255,0.5)" fontSize={12} />
                   <YAxis stroke="rgba(255,255,255,0.5)" fontSize={12} />
                   <Tooltip contentStyle={{ backgroundColor: 'rgba(10,10,15,0.9)', borderColor: 'rgba(255,255,255,0.1)' }} />
-                  <Bar dataKey="totalSol" fill="hsl(199 89% 48%)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="totalSol" fill="hsl(262 83% 68%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
