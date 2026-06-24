@@ -1,6 +1,6 @@
-# [Project name]
+# Sistem Donasi Transparan Solana
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Platform donasi Web3 berbasis Solana blockchain — setiap transaksi tercatat on-chain dan dapat diverifikasi publik oleh siapa saja.
 
 ## Run & Operate
 
@@ -14,23 +14,39 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite, wouter, TanStack Query, Tailwind CSS v4, shadcn/ui, recharts
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
+- Auth: JWT (jsonwebtoken) for admin panel
+- Blockchain: Solana Devnet (transaction simulation + Solana Explorer links)
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — source of truth for all API contracts
+- `lib/db/src/schema/` — Drizzle schema: `programs.ts`, `donations.ts`
+- `artifacts/api-server/src/routes/` — Express route handlers: programs, donations, stats, admin
+- `artifacts/solana-donasi/src/` — React frontend (pages, components, layouts)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Contract-first: OpenAPI spec → Orval codegen → typed React Query hooks + Zod validators
+- Admin auth: JWT stored in localStorage, verified via `/api/admin/verify` on every admin page load
+- Donation recording: simulated Solana tx (random base58 hash) recorded via `/api/donations` — real wallet adapter can be wired in later
+- Transparent blockchain history: every donation links to `https://explorer.solana.com/tx/{txHash}?cluster=devnet`
+- Dark-mode-first UI with Solana purple/violet accent color system
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Landing page** — hero stats, recent donations, featured programs
+- **Programs** — browse/filter donation programs by category (Pendidikan, Bencana Alam, Kesehatan, Rumah Ibadah, UMKM)
+- **Program detail** — progress bar, donation list, donation form with wallet simulation
+- **Transparansi** — public dashboard with charts (daily/monthly) and full donations table
+- **Riwayat Blockchain** — full on-chain donation history, tx hashes link to Solana Explorer
+- **Leaderboard** — top donors ranked by total SOL donated
+- **Admin** — CRUD program management, stats, JWT login (default: admin / admin123)
 
 ## User preferences
 
@@ -38,7 +54,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Admin default credentials: username `admin`, password `admin123` (set `ADMIN_USERNAME` and `ADMIN_PASSWORD` env vars to change)
+- Donation tx hashes are simulated (random base58) — wire in real Solana wallet adapter when ready
+- After any OpenAPI spec change, run `pnpm --filter @workspace/api-spec run codegen` before building
 
 ## Pointers
 

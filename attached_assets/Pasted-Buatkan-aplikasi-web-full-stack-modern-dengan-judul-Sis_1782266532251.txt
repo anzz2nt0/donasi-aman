@@ -1,0 +1,290 @@
+Buatkan aplikasi web full-stack modern dengan judul:
+
+Sistem Donasi Transparan Berbasis Blockchain Solana
+Deskripsi Proyek
+
+Sistem ini digunakan untuk mengelola donasi secara transparan menggunakan blockchain Solana sehingga seluruh transaksi donasi dapat diverifikasi publik dan tidak dapat dimanipulasi.
+
+Setiap donasi yang masuk akan tercatat pada blockchain Solana dan dapat dilihat oleh masyarakat melalui dashboard transparansi.
+
+Donatur dapat menghubungkan wallet Solana mereka untuk melakukan donasi secara langsung.
+
+Teknologi yang Digunakan
+
+Frontend:
+
+Next.js 15
+React
+TypeScript
+Tailwind CSS
+Shadcn UI
+
+Backend:
+
+Next.js API Routes
+Node.js
+Prisma ORM
+
+Database:
+
+PostgreSQL
+
+Blockchain:
+
+Solana Devnet/Mainnet
+Anchor Framework
+Solana Web3.js
+
+Wallet Integration:
+
+Phantom Wallet
+Solflare Wallet
+Backpack Wallet
+
+Authentication:
+
+JWT
+Wallet Signature Login
+
+Deployment:
+
+Vercel
+Railway PostgreSQL
+Fitur Utama
+1. Landing Page
+
+Menampilkan:
+
+Total donasi terkumpul
+Jumlah donatur
+Jumlah program bantuan
+Riwayat donasi terbaru
+Grafik donasi
+
+Menu:
+
+Home
+Program Donasi
+Transparansi
+Riwayat Blockchain
+Login
+Dashboard
+2. Koneksi Wallet Solana
+
+Fitur:
+
+Connect Phantom Wallet
+Connect Solflare Wallet
+Connect Backpack Wallet
+
+Menampilkan:
+
+Wallet Address
+Saldo SOL
+Status Koneksi
+3. Sistem Donasi
+
+Pengguna dapat:
+
+Memilih program donasi
+Memasukkan nominal donasi
+Menambahkan pesan dukungan
+Mengirim donasi melalui wallet Solana
+
+Setelah transaksi berhasil:
+
+Hash transaksi disimpan
+Nominal dicatat
+Wallet pengirim dicatat
+Waktu transaksi dicatat
+4. Smart Contract Solana
+
+Buat smart contract menggunakan Anchor.
+
+Data yang disimpan:
+
+ProgramDonasi {
+    id
+    nama_program
+    target_dana
+    dana_terkumpul
+    wallet_penerima
+}
+
+Donasi {
+    donor_wallet
+    jumlah
+    tx_hash
+    timestamp
+}
+
+Fungsi smart contract:
+
+create_program()
+donate()
+get_program()
+get_donations()
+5. Dashboard Transparansi
+
+Menampilkan:
+
+Statistik
+Total Dana Masuk
+Total Donatur
+Program Aktif
+Program Selesai
+Riwayat Blockchain
+
+Tabel:
+
+Wallet Donatur
+Nominal
+Transaction Hash
+Waktu
+
+Setiap hash dapat diklik menuju Solana Explorer.
+
+6. Program Donasi
+
+Admin dapat membuat:
+
+Donasi Pendidikan
+Donasi Bencana Alam
+Donasi Kesehatan
+Donasi Rumah Ibadah
+Donasi UMKM
+
+Data:
+
+Nama Program
+Deskripsi
+Target Dana
+Deadline
+Gambar Program
+7. Bukti Transparansi
+
+Setiap transaksi memiliki:
+
+Transaction Signature
+Explorer Link
+Timestamp Blockchain
+Wallet Pengirim
+Wallet Penerima
+
+Semua data dapat diverifikasi publik.
+
+8. Dashboard Admin
+
+Login admin menggunakan JWT.
+
+Fitur:
+
+CRUD Program Donasi
+Kelola Banner
+Kelola Pengguna
+Laporan Donasi
+Export PDF
+Export Excel
+9. Grafik dan Analitik
+
+Menggunakan Chart.js.
+
+Grafik:
+
+Donasi Harian
+Donasi Bulanan
+Program Terpopuler
+Donatur Terbanyak
+10. Notifikasi
+
+Menggunakan Toast Notification.
+
+Notifikasi:
+
+Wallet Connected
+Donasi Berhasil
+Donasi Gagal
+Program Baru
+Struktur Database PostgreSQL
+
+Tabel users
+
+id
+wallet_address
+name
+email
+created_at
+
+Tabel donation_programs
+
+id
+title
+description
+target_amount
+current_amount
+image
+deadline
+created_at
+
+Tabel donations
+
+id
+program_id
+wallet_address
+amount
+tx_hash
+message
+created_at
+Keamanan
+
+Implementasikan:
+
+Wallet Signature Verification
+JWT Authentication
+CSRF Protection
+Input Validation
+Rate Limiting
+Secure API Routes
+UI Design
+
+Tema:
+
+Modern
+Web3 Style
+Dark Mode
+Glassmorphism
+Responsive Mobile & Desktop
+
+Warna:
+
+Ungu Solana
+Biru
+Hitam
+Putih
+Fitur Tambahan
+QR Code Wallet Donasi
+Multi Campaign Donation
+Real-time Blockchain Monitoring
+Solana Explorer Integration
+NFT Sertifikat Donatur
+Leaderboard Donatur
+Smart Contract Audit Ready
+Output yang Diharapkan
+
+Generate proyek lengkap meliputi:
+
+Source Code Frontend Next.js
+Source Code Backend
+Smart Contract Anchor Solana
+Struktur Database PostgreSQL
+Prisma Schema
+API Documentation
+ERD Database
+Panduan Instalasi
+Panduan Deployment Vercel
+Panduan Deploy Smart Contract ke Solana Devnet
+Konfigurasi Wallet Adapter Solana
+Kode lengkap tanpa dipotong
+Siap dijalankan di VS Code, Replit, dan GitHub
+
+Buat seluruh kode production-ready dengan struktur folder yang rapi dan best practice Web3 modern.

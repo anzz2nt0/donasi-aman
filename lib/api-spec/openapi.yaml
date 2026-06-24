@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Sistem Donasi Transparan Solana API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: programs
+    description: Donation program operations
+  - name: donations
+    description: Donation operations
+  - name: stats
+    description: Analytics and statistics
+  - name: admin
+    description: Admin operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,316 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /programs:
+    get:
+      operationId: listPrograms
+      tags: [programs]
+      summary: List all donation programs
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DonationProgram"
+    post:
+      operationId: createProgram
+      tags: [programs]
+      summary: Create a donation program (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonationProgramInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationProgram"
+
+  /programs/{id}:
+    get:
+      operationId: getProgram
+      tags: [programs]
+      summary: Get a donation program by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Program details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationProgram"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateProgram
+      tags: [programs]
+      summary: Update a donation program (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonationProgramUpdate"
+      responses:
+        "200":
+          description: Updated program
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationProgram"
+    delete:
+      operationId: deleteProgram
+      tags: [programs]
+      summary: Delete a donation program (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /programs/{id}/donations:
+    get:
+      operationId: listProgramDonations
+      tags: [programs]
+      summary: List donations for a specific program
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of donations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Donation"
+
+  /donations:
+    get:
+      operationId: listDonations
+      tags: [donations]
+      summary: List all donations (public transparency feed)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+        - name: wallet
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of donations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Donation"
+    post:
+      operationId: recordDonation
+      tags: [donations]
+      summary: Record a donation transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonationInput"
+      responses:
+        "201":
+          description: Donation recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+
+  /donations/{id}:
+    get:
+      operationId: getDonation
+      tags: [donations]
+      summary: Get a donation by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Donation details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get aggregated donation statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationStats"
+
+  /stats/daily:
+    get:
+      operationId: getDailyStats
+      tags: [stats]
+      summary: Get daily donation chart data
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Daily stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStatPoint"
+
+  /stats/monthly:
+    get:
+      operationId: getMonthlyStats
+      tags: [stats]
+      summary: Get monthly donation chart data
+      responses:
+        "200":
+          description: Monthly stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyStatPoint"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [stats]
+      summary: Get top donors leaderboard
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login with username/password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCredentials"
+      responses:
+        "200":
+          description: JWT token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuthResult"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/verify:
+    get:
+      operationId: verifyAdmin
+      tags: [admin]
+      summary: Verify admin JWT token
+      responses:
+        "200":
+          description: Admin info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInfo"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +350,256 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    DonationProgram:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        targetAmount:
+          type: number
+        currentAmount:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+        deadline:
+          type: ["string", "null"]
+        status:
+          type: string
+        walletAddress:
+          type: string
+        donorCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - category
+        - targetAmount
+        - currentAmount
+        - status
+        - walletAddress
+        - donorCount
+        - createdAt
+
+    DonationProgramInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        targetAmount:
+          type: number
+        imageUrl:
+          type: string
+        deadline:
+          type: string
+        walletAddress:
+          type: string
+      required:
+        - title
+        - description
+        - category
+        - targetAmount
+        - walletAddress
+
+    DonationProgramUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        targetAmount:
+          type: number
+        imageUrl:
+          type: string
+        deadline:
+          type: string
+        status:
+          type: string
+        walletAddress:
+          type: string
+
+    Donation:
+      type: object
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        programTitle:
+          type: string
+        walletAddress:
+          type: string
+        amountSol:
+          type: number
+        txHash:
+          type: string
+        message:
+          type: ["string", "null"]
+        explorerUrl:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - programId
+        - programTitle
+        - walletAddress
+        - amountSol
+        - txHash
+        - explorerUrl
+        - createdAt
+
+    DonationInput:
+      type: object
+      properties:
+        programId:
+          type: integer
+        walletAddress:
+          type: string
+        amountSol:
+          type: number
+        txHash:
+          type: string
+        message:
+          type: string
+      required:
+        - programId
+        - walletAddress
+        - amountSol
+        - txHash
+
+    DonationStats:
+      type: object
+      properties:
+        totalAmountSol:
+          type: number
+        totalDonors:
+          type: integer
+        totalDonations:
+          type: integer
+        activePrograms:
+          type: integer
+        completedPrograms:
+          type: integer
+        recentDonations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Donation"
+      required:
+        - totalAmountSol
+        - totalDonors
+        - totalDonations
+        - activePrograms
+        - completedPrograms
+        - recentDonations
+
+    DailyStatPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        totalSol:
+          type: number
+        count:
+          type: integer
+      required:
+        - date
+        - totalSol
+        - count
+
+    MonthlyStatPoint:
+      type: object
+      properties:
+        month:
+          type: string
+        totalSol:
+          type: number
+        count:
+          type: integer
+      required:
+        - month
+        - totalSol
+        - count
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        walletAddress:
+          type: string
+        totalAmountSol:
+          type: number
+        donationCount:
+          type: integer
+        rank:
+          type: integer
+      required:
+        - walletAddress
+        - totalAmountSol
+        - donationCount
+        - rank
+
+    AdminCredentials:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    AdminAuthResult:
+      type: object
+      properties:
+        token:
+          type: string
+        admin:
+          $ref: "#/components/schemas/AdminInfo"
+      required:
+        - token
+        - admin
+
+    AdminInfo:
+      type: object
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+      required:
+        - username
+        - role
