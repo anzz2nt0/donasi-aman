@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -40,12 +41,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             ))}
           </nav>
 
-          <div className="flex items-center gap-4">
-            <Link href="/programs">
-              <Button variant="default" className="shadow-[0_0_15px_rgba(153,69,255,0.3)]" data-testid="button-donate-nav">
-                Mulai Donasi
-              </Button>
-            </Link>
+          <div className="flex items-center gap-3">
+            <WalletMultiButton
+              style={{
+                background: "hsl(262 83% 58%)",
+                borderRadius: "0.5rem",
+                fontSize: "0.875rem",
+                height: "2.25rem",
+                padding: "0 1rem",
+              }}
+              data-testid="button-connect-wallet-nav"
+            />
           </div>
         </div>
       </header>
