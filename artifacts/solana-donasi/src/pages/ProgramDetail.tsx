@@ -2,8 +2,20 @@ import { useState } from "react";
 import { useParams } from "wouter";
 import { useWallet, useConnection } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { SystemProgram, Transaction, PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { useGetProgram, useListProgramDonations, useRecordDonation, getGetProgramQueryKey, getListProgramDonationsQueryKey } from "@workspace/api-client-react";
+import {
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+  PublicKey,
+  LAMPORTS_PER_SOL,
+} from "@solana/web3.js";
+import {
+  useGetProgram,
+  useListProgramDonations,
+  useRecordDonation,
+  getGetProgramQueryKey,
+  getListProgramDonationsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatSol, formatAddress } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -15,7 +27,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, CheckCircle2, Wallet, AlertCircle } from "lucide-react";
+import { ExternalLink, CheckCircle2, Wallet, AlertCircle, FlaskConical } from "lucide-react";
+
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
+const DEMO_AMOUNT_SOL = 0.000001;
+const DEMO_LAMPORTS = Math.round(DEMO_AMOUNT_SOL * LAMPORTS_PER_SOL);
+const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 
 export default function ProgramDetail() {
   const { id } = useParams<{ id: string }>();
@@ -35,31 +52,48 @@ export default function ProgramDetail() {
 
   const handleDonate = async () => {
     if (!connected || !publicKey) {
-      toast({ title: "Wallet belum terhubung", description: "Silakan hubungkan wallet Solana Anda terlebih dahulu.", variant: "destructive" });
+      toast({
+        title: "Wallet belum terhubung",
+        description: "Silakan hubungkan wallet Solana Anda terlebih dahulu.",
+        variant: "destructive",
+      });
       return;
     }
     if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
-      toast({ title: "Nominal tidak valid", description: "Masukkan jumlah SOL yang valid.", variant: "destructive" });
+      toast({
+        title: "Nominal tidak valid",
+        description: "Masukkan jumlah SOL yang valid.",
+        variant: "destructive",
+      });
       return;
     }
 
     setIsSending(true);
 
     try {
-      // Validate recipient public key
       let recipientPubkey: PublicKey;
       try {
         recipientPubkey = new PublicKey(program!.walletAddress);
       } catch {
-        toast({ title: "Alamat wallet penerima tidak valid", description: "Program ini memiliki alamat wallet yang tidak valid.", variant: "destructive" });
+        toast({
+          title: "Alamat wallet penerima tidak valid",
+          description: "Program ini memiliki alamat wallet yang tidak valid.",
+          variant: "destructive",
+        });
         setIsSending(false);
         return;
       }
 
-      const lamports = Math.round(parseFloat(amount) * LAMPORTS_PER_SOL);
+      // In demo mode: send a tiny real transaction so it appears in Phantom history.
+      // In normal mode: send the user-specified amount.
+      const lamports = DEMO_MODE
+        ? DEMO_LAMPORTS
+        : Math.round(parseFloat(amount) * LAMPORTS_PER_SOL);
 
-      // Build a real SOL transfer transaction
-      const transaction = new Transaction().add(
+      const transaction = new Transaction();
+
+      // SOL transfer (real, on-chain)
+      transaction.add(
         SystemProgram.transfer({
           fromPubkey: publicKey,
           toPubkey: recipientPubkey,
@@ -67,48 +101,61 @@ export default function ProgramDetail() {
         })
       );
 
-      // Get the latest blockhash
+      // Demo mode: attach "DEMO DONASI" memo via Solana Memo Program
+      if (DEMO_MODE) {
+        transaction.add(
+          new TransactionInstruction({
+            keys: [{ pubkey: publicKey, isSigner: true, isWritable: false }],
+            programId: MEMO_PROGRAM_ID,
+            data: Buffer.from("DEMO DONASI", "utf-8"),
+          })
+        );
+      }
+
       const { blockhash } = await connection.getLatestBlockhash();
       transaction.recentBlockhash = blockhash;
       transaction.feePayer = publicKey;
 
-      // Send the real transaction — signature is the actual on-chain tx hash
+      // Real sendTransaction — returns actual Solana signature
       const signature = await sendTransaction(transaction, connection);
 
-      // Wait for confirmation
       const confirmation = await connection.confirmTransaction(signature, "processed");
-
       if (confirmation.value.err) {
-        throw new Error("Transaction failed on-chain: " + JSON.stringify(confirmation.value.err));
+        throw new Error("Transaksi ditolak on-chain: " + JSON.stringify(confirmation.value.err));
       }
 
-      // Record with the REAL Solana signature
+      // Record with the real tx hash.
+      // In demo mode: record the original UI amount (to advance the progress bar),
+      // but the blockchain only moved DEMO_AMOUNT_SOL.
+      const recordedAmount = parseFloat(amount);
+
       recordDonation.mutate(
         {
           data: {
             programId,
             walletAddress: publicKey.toBase58(),
-            amountSol: parseFloat(amount),
+            amountSol: recordedAmount,
             txHash: signature,
-            message: message || undefined,
+            message: DEMO_MODE ? `[DEMO] ${message || "Demo Donasi"}` : message || undefined,
           },
         },
         {
           onSuccess: () => {
             toast({
-              title: "Donasi Berhasil!",
-              description: `Transaksi on-chain dikonfirmasi. Hash: ${signature.slice(0, 20)}...`,
+              title: DEMO_MODE ? "✅ Donasi demo berhasil!" : "✅ Donasi Berhasil!",
+              description: DEMO_MODE
+                ? `Donasi demo berhasil dan tercatat di History Phantom. Tx: ${signature.slice(0, 20)}...`
+                : `Transaksi on-chain dikonfirmasi. Hash: ${signature.slice(0, 20)}...`,
             });
             setAmount("");
             setMessage("");
             queryClient.invalidateQueries({ queryKey: getGetProgramQueryKey(programId) });
             queryClient.invalidateQueries({ queryKey: getListProgramDonationsQueryKey(programId) });
           },
-          onError: (err) => {
-            // Transaction succeeded on-chain, only DB recording failed
+          onError: () => {
             toast({
               title: "Transaksi berhasil, gagal mencatat",
-              description: `Signature: ${signature}`,
+              description: `Signature on-chain: ${signature}`,
               variant: "destructive",
             });
           },
@@ -139,14 +186,23 @@ export default function ProgramDetail() {
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-primary/20 to-blue-500/20" />
             )}
-            <Badge className="absolute top-4 right-4 bg-background/80 backdrop-blur">{program.category}</Badge>
+            <Badge className="absolute top-4 right-4 bg-background/80 backdrop-blur">
+              {program.category}
+            </Badge>
+            {DEMO_MODE && (
+              <Badge className="absolute top-4 left-4 bg-yellow-500/20 text-yellow-400 border-yellow-500/40 border backdrop-blur">
+                🟡 Demo Mode
+              </Badge>
+            )}
           </div>
 
           <div>
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">{program.title}</h1>
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-6">
               <span>Mulai: {new Date(program.createdAt).toLocaleDateString("id-ID")}</span>
-              {program.deadline && <span>Tenggat: {new Date(program.deadline).toLocaleDateString("id-ID")}</span>}
+              {program.deadline && (
+                <span>Tenggat: {new Date(program.deadline).toLocaleDateString("id-ID")}</span>
+              )}
             </div>
             <div className="prose prose-invert max-w-none">
               <p className="text-lg leading-relaxed text-muted-foreground whitespace-pre-wrap">
@@ -163,14 +219,25 @@ export default function ProgramDetail() {
               {donations && donations.length > 0 ? (
                 <div className="space-y-4">
                   {donations.map((d) => (
-                    <div key={d.id} className="p-4 rounded-lg bg-background/50 border border-white/5 flex flex-col md:flex-row justify-between gap-4">
+                    <div
+                      key={d.id}
+                      className="p-4 rounded-lg bg-background/50 border border-white/5 flex flex-col md:flex-row justify-between gap-4"
+                    >
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="font-mono text-sm text-primary">{formatAddress(d.walletAddress)}</span>
-                          <span className="text-xs text-muted-foreground">{new Date(d.createdAt).toLocaleDateString("id-ID")}</span>
+                          <span className="font-mono text-sm text-primary">
+                            {formatAddress(d.walletAddress)}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(d.createdAt).toLocaleDateString("id-ID")}
+                          </span>
                         </div>
-                        {d.message && <p className="text-sm italic text-muted-foreground">"{d.message}"</p>}
-                        <p className="font-mono text-xs text-muted-foreground mt-1">{formatAddress(d.txHash)}</p>
+                        {d.message && (
+                          <p className="text-sm italic text-muted-foreground">"{d.message}"</p>
+                        )}
+                        <p className="font-mono text-xs text-muted-foreground mt-1">
+                          {formatAddress(d.txHash)}
+                        </p>
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="font-bold text-white">{formatSol(d.amountSol)}</p>
@@ -188,7 +255,9 @@ export default function ProgramDetail() {
                   ))}
                 </div>
               ) : (
-                <p className="text-muted-foreground text-center py-8">Belum ada donasi. Jadilah yang pertama!</p>
+                <p className="text-muted-foreground text-center py-8">
+                  Belum ada donasi. Jadilah yang pertama!
+                </p>
               )}
             </CardContent>
           </Card>
@@ -198,10 +267,16 @@ export default function ProgramDetail() {
         <div className="space-y-6">
           <Card className="border-primary/20 shadow-[0_0_30px_rgba(153,69,255,0.1)] bg-card/80 backdrop-blur sticky top-24">
             <CardContent className="p-6 space-y-6">
+
+              {/* Progress */}
               <div>
                 <div className="flex items-end gap-2 mb-2">
-                  <span className="text-3xl font-bold text-primary">{formatSol(program.currentAmount)}</span>
-                  <span className="text-sm text-muted-foreground mb-1">dari {formatSol(program.targetAmount)}</span>
+                  <span className="text-3xl font-bold text-primary">
+                    {formatSol(program.currentAmount)}
+                  </span>
+                  <span className="text-sm text-muted-foreground mb-1">
+                    dari {formatSol(program.targetAmount)}
+                  </span>
                 </div>
                 <Progress value={progress} className="h-3" />
                 <div className="flex justify-between mt-2 text-sm">
@@ -209,6 +284,21 @@ export default function ProgramDetail() {
                   <span className="text-muted-foreground">{program.donorCount} donatur</span>
                 </div>
               </div>
+
+              {/* Demo mode notice */}
+              {DEMO_MODE && (
+                <div className="flex items-start gap-2 text-sm text-yellow-400 bg-yellow-400/10 border border-yellow-500/30 p-3 rounded-lg">
+                  <FlaskConical size={16} className="mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-semibold">🟡 Demo Mode Aktif</p>
+                    <p className="text-xs mt-0.5 opacity-80">
+                      Transaksi nyata dikirim ke blockchain sebesar{" "}
+                      <strong>{DEMO_AMOUNT_SOL} SOL</strong>. Nominal tampilan tetap tercatat
+                      normal untuk keperluan demo.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {program.status === "completed" ? (
                 <div className="bg-green-500/20 text-green-500 p-4 rounded-lg flex items-center justify-center gap-2 font-medium">
@@ -224,7 +314,7 @@ export default function ProgramDetail() {
                     <div className="space-y-3">
                       <div className="flex items-start gap-2 text-sm text-amber-400 bg-amber-400/10 p-3 rounded-lg">
                         <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
-                        <p>Hubungkan wallet Solana Anda untuk berdonasi secara langsung on-chain.</p>
+                        <p>Hubungkan wallet Phantom atau Solflare untuk berdonasi on-chain.</p>
                       </div>
                       <WalletMultiButton
                         style={{
@@ -241,7 +331,9 @@ export default function ProgramDetail() {
                   ) : (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between text-sm bg-primary/10 px-3 py-2 rounded-lg">
-                        <span className="text-primary font-mono">{formatAddress(publicKey!.toBase58())}</span>
+                        <span className="text-primary font-mono">
+                          {formatAddress(publicKey!.toBase58())}
+                        </span>
                         <WalletMultiButton
                           style={{
                             background: "transparent",
@@ -254,7 +346,14 @@ export default function ProgramDetail() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="amount">Jumlah (SOL)</Label>
+                        <Label htmlFor="amount">
+                          Jumlah (SOL)
+                          {DEMO_MODE && (
+                            <span className="ml-2 text-xs text-yellow-400">
+                              — on-chain: {DEMO_AMOUNT_SOL} SOL
+                            </span>
+                          )}
+                        </Label>
                         <Input
                           id="amount"
                           type="number"
@@ -286,12 +385,23 @@ export default function ProgramDetail() {
                         disabled={isSending || recordDonation.isPending}
                         data-testid="button-submit-donation"
                       >
-                        {isSending ? "Mengirim ke Blockchain..." : `Kirim ${amount || "0"} SOL`}
+                        {isSending
+                          ? "Mengirim ke Blockchain..."
+                          : DEMO_MODE
+                            ? `Demo Kirim ${amount || "0"} SOL`
+                            : `Kirim ${amount || "0"} SOL`}
                       </Button>
 
                       <p className="text-xs text-center text-muted-foreground">
-                        Jaringan: <span className="text-primary font-medium">Solana Devnet</span>. Gunakan SOL devnet dari{" "}
-                        <a href="https://faucet.solana.com" target="_blank" rel="noreferrer" className="underline hover:text-primary">
+                        Jaringan:{" "}
+                        <span className="text-primary font-medium">Solana Devnet</span>. Gunakan
+                        SOL devnet dari{" "}
+                        <a
+                          href="https://faucet.solana.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline hover:text-primary"
+                        >
                           faucet.solana.com
                         </a>
                       </p>

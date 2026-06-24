@@ -42,6 +42,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           </nav>
 
           <div className="flex items-center gap-3">
+            {import.meta.env.VITE_DEMO_MODE === "true" && (
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">
+                🟡 Demo Mode
+              </span>
+            )}
             <WalletMultiButton
               style={{
                 background: "hsl(262 83% 58%)",
