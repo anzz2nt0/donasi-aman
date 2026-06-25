@@ -1,5 +1,5 @@
 import { db, donationProgramsTable } from "@workspace/db";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { logger } from "./lib/logger";
 
 const SEED_PROGRAMS = [
@@ -71,14 +71,22 @@ export async function seedIfEmpty(): Promise<void> {
       .select({ total: count() })
       .from(donationProgramsTable);
 
-    if (result && result.total > 0) {
-      logger.info({ total: result.total }, "Programs already seeded, skipping");
-      return;
+    if (!result || result.total === 0) {
+      await db.insert(donationProgramsTable).values(SEED_PROGRAMS);
+      logger.info({ count: SEED_PROGRAMS.length }, "Seeded default donation programs");
+    } else {
+      logger.info({ total: result.total }, "Programs exist, patching image URLs");
+      await Promise.all(
+        SEED_PROGRAMS.map((p) =>
+          db
+            .update(donationProgramsTable)
+            .set({ imageUrl: p.imageUrl })
+            .where(eq(donationProgramsTable.title, p.title)),
+        ),
+      );
+      logger.info("Image URLs patched for all seed programs");
     }
-
-    await db.insert(donationProgramsTable).values(SEED_PROGRAMS);
-    logger.info({ count: SEED_PROGRAMS.length }, "Seeded default donation programs");
   } catch (err) {
-    logger.error({ err }, "Failed to seed programs — tables may not exist yet");
+    logger.error({ err }, "Failed to seed/patch programs — tables may not exist yet");
   }
 }
