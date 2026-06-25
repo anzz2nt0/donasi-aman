@@ -46,7 +46,7 @@ const SEED_PROGRAMS = [
     category: "Rumah Ibadah",
     targetAmount: "30",
     imageUrl:
-      "https://images.unsplash.com/photo-1545459720-aac8509eb85e?w=800&auto=format",
+      "https://whatsnewindonesia.com/sites/default/files/articles/1619764425-masjid-kubah-emas.jpg",
     deadline: "2025-08-31",
     status: "active",
     walletAddress: "DRpbCBMxVnDK7mVeX7MFY7Ej8vqXv9UMRJ9Xy8PXY1T",
